@@ -1,0 +1,205 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #f0f2f5;
+  --foreground: #334155;
+  --glass-bg: rgba(255, 255, 255, 0.85);
+  --glass-border: rgba(255, 255, 255, 0.6);
+  --glass-blur: 60px;
+  --glass-saturate: 180%;
+}
+
+body {
+  color: var(--foreground);
+  background: radial-gradient(ellipse at center, #f8fafc 0%, #e2e8f0 50%, #cbd5e1 100%);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  min-height: 100vh;
+}
+
+@layer utilities {
+  .text-balance { text-wrap: balance; }
+}
+
+/* ============================================
+   Glass Card System
+   ============================================ */
+@layer components {
+  .glass-card {
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    border-radius: 20px;
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 2px 16px 0 rgba(0,0,0,0.06), 0 0 0 1px rgba(255,255,255,0.5);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .glass-card-static {
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    border-radius: 20px;
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 2px 16px 0 rgba(0,0,0,0.06), 0 0 0 1px rgba(255,255,255,0.5);
+  }
+
+  .glass-card-recessed {
+    background: rgba(0, 0, 0, 0.03);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    border-radius: 14px;
+    border: 1px solid rgba(0, 0, 0, 0.04);
+    box-shadow: inset 0 2px 6px 0 rgba(0,0,0,0.04);
+  }
+
+  .glass-nav {
+    background: rgba(255, 255, 255, 0.92);
+    -webkit-backdrop-filter: blur(80px) saturate(200%);
+    backdrop-filter: blur(80px) saturate(200%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.6);
+    box-shadow: 0 1px 12px rgba(0,0,0,0.06);
+  }
+}
+
+/* ============================================
+   KPI Cards
+   ============================================ */
+@layer components {
+  .kpi-card {
+    @apply relative overflow-hidden p-5 transition-all duration-300;
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    border-radius: 16px;
+    border: 1px solid var(--glass-border);
+    box-shadow: 0 2px 12px 0 rgba(0,0,0,0.05);
+  }
+  .kpi-card:hover {
+    box-shadow: 0 8px 28px 0 rgba(0,0,0,0.1);
+    transform: translateY(-1px);
+  }
+  .kpi-card-good  { border-left: 4px solid #22c55e; }
+  .kpi-card-warning { border-left: 4px solid #eab308; }
+  .kpi-card-critical { border-left: 4px solid #ef4444; }
+  .kpi-card-neutral { border-left: 4px solid #94a3b8; }
+  .kpi-card-accent  { border-left: 4px solid #3b82f6; }
+}
+
+/* ============================================
+   Typography helpers
+   ============================================ */
+.label-xs   { @apply text-[10px] uppercase tracking-wider text-slate-400 font-medium; }
+.label-sm   { @apply text-xs text-slate-500; }
+.value-xl   { @apply text-3xl font-light text-slate-800 tracking-tight; }
+.value-lg   { @apply text-2xl font-light text-slate-800; }
+.value-md   { @apply text-lg font-medium text-slate-800; }
+.unit-text  { @apply text-slate-400 text-sm ml-1; }
+
+/* Section title inside panels */
+.panel-title {
+  @apply text-[10px] uppercase tracking-widest text-slate-400 font-semibold mb-4;
+}
+
+/* ============================================
+   Metric rows
+   ============================================ */
+.metric-row {
+  @apply flex items-center justify-between py-2.5 border-b border-slate-100 last:border-0;
+}
+.metric-label { @apply text-sm text-slate-500; }
+.metric-value { @apply text-sm font-medium text-slate-700; }
+.metric-unit  { @apply text-slate-400 ml-1 font-normal text-xs; }
+
+/* ============================================
+   Tab navigation
+   ============================================ */
+@layer components {
+  .tab-bar {
+    @apply flex items-stretch gap-1.5 overflow-x-auto p-1.5;
+    background: rgba(255,255,255,0.65);
+    -webkit-backdrop-filter: blur(40px);
+    backdrop-filter: blur(40px);
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.6);
+  }
+
+  .tab-btn {
+    @apply px-4 py-2 rounded-xl whitespace-nowrap transition-all duration-200 font-medium text-sm;
+  }
+  .tab-btn-active {
+    @apply bg-white text-slate-800 shadow-sm border border-blue-200 text-blue-700;
+  }
+  .tab-btn-inactive {
+    @apply text-slate-500 hover:bg-white/80 hover:text-slate-700;
+  }
+}
+
+/* ============================================
+   Table
+   ============================================ */
+@layer components {
+  .table-container {
+    background: rgba(255,255,255,0.65);
+    -webkit-backdrop-filter: blur(80px) saturate(200%);
+    backdrop-filter: blur(80px) saturate(200%);
+    border-radius: 20px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.6);
+    box-shadow: 0 2px 16px 0 rgba(0,0,0,0.06);
+  }
+  .th { @apply px-5 py-3.5 text-left text-[10px] uppercase tracking-wider text-slate-400 font-medium bg-slate-50/80; }
+  .td { @apply px-5 py-3.5 text-sm text-slate-700 border-b border-slate-100 last:border-0; }
+  .tr { @apply hover:bg-white/60 transition-colors; }
+}
+
+/* ============================================
+   Badges
+   ============================================ */
+.badge {
+  @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium;
+}
+.badge-good     { @apply bg-emerald-100 text-emerald-700; }
+.badge-warning  { @apply bg-amber-100 text-amber-700; }
+.badge-critical { @apply bg-red-100 text-red-700; }
+.badge-info     { @apply bg-blue-100 text-blue-700; }
+.badge-neutral  { @apply bg-slate-100 text-slate-600; }
+
+/* ============================================
+   Loading / Empty
+   ============================================ */
+.empty-state {
+  @apply flex items-center justify-center h-64;
+  background: rgba(255,255,255,0.4);
+  backdrop-filter: blur(40px);
+  border-radius: 20px;
+}
+
+/* ============================================
+   Recharts overrides
+   ============================================ */
+.recharts-default-tooltip {
+  background: rgba(255,255,255,0.95) !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.1) !important;
+}
+.recharts-tooltip-label { color: #475569 !important; font-weight: 500; }
+
+/* ============================================
+   Scrollbar
+   ============================================ */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* ============================================
+   Animations
+   ============================================ */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.35s ease-out both; }
