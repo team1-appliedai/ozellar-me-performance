@@ -18,6 +18,7 @@ import {
   getAirCoolerInletTemp, getAirCoolerOutletTemp, getCwInletTemp, getCwOutletTemp,
   getScavPress,
 } from './helpers'
+import { getTurbo, toNum } from '@/lib/utils'
 
 interface Props {
   doc: MePerformanceDoc
@@ -42,6 +43,7 @@ function KpiCard({ title, value, unit, sub, statusDev }: {
 }
 
 export default function METCPerformance({ doc, allDocs, baseline }: Props) {
+  const tc1 = getTurbo(doc)?.tc1 ?? null
   const load = getLoad(doc)
   const tcRpm = getTcRPM(doc)
   const exhBefore = getExhBeforeTC(doc)
@@ -204,6 +206,24 @@ export default function METCPerformance({ doc, allDocs, baseline }: Props) {
               <span className="text-sm font-medium text-slate-700">{row.value} <span className="text-slate-400 font-normal">{row.unit}</span></span>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* TC Operating Data */}
+      <div className="glass-card p-5">
+        <div className="panel-title">TC Operating Data (TC1)</div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3">
+          <KpiCard title="Exh Gas Temp Inlet"   value={fmt(toNum(tc1?.['exhaustGasTempT/CInlet(°C)']))}    unit="°C" />
+          <KpiCard title="Exh Gas Temp Outlet"  value={fmt(toNum(tc1?.['exhaustGasTempT/COutlet(°C)']))}   unit="°C" />
+          <KpiCard title="Air Inlet Temp"        value={fmt(toNum(tc1?.['turbochargerAirInletTemp(°C)']))}  unit="°C" />
+          <KpiCard title="LO Pressure Inlet"    value={fmt(toNum(tc1?.['loPressT/CInlet(Bar)']))}           unit="Bar" />
+          <KpiCard title="LO Temp Inlet"        value={fmt(toNum(tc1?.['loTempT/CInlet(°C)']))}             unit="°C" />
+          <KpiCard title="LO Temp Outlet"       value={fmt(toNum(tc1?.['loTempT/COutlet(°C)']))}            unit="°C" />
+          <KpiCard title="Filter Pressure Drop" value={fmt(toNum(tc1?.['pressureDropAcrossT/CFilter(mmHշO)']))} unit="mmH₂O" />
+          <KpiCard title="Exhaust Bypass Valve" value={fmt(toNum(tc1?.['exhaustBypassValue(%)']))}           unit="%" />
+          {tc1?.variableTurbineAreaActualNozPos && (
+            <KpiCard title="VTA Nozzle Position" value={String(tc1.variableTurbineAreaActualNozPos)} />
+          )}
         </div>
       </div>
 

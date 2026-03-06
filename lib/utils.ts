@@ -36,7 +36,7 @@ export function deviationColor(pct: number | null): string {
 }
 
 /** Color for a deviation string value like "2.3" */
-export function deviationColorStr(val: string | null | undefined): string {
+export function deviationColorStr(val: string | number | null | undefined): string {
   const n = toNum(val)
   return deviationColor(n)
 }

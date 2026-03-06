@@ -156,28 +156,28 @@ export interface MePerformanceDoc {
   techFormNo: string
   path: string
   createdAt: string
-  noOfUnits: string | number
+  noOfUnits: number
   // Top-level CE deviations
-  maxPmaxDeviation: string | null
-  maxPcomDeviation: string | null
-  maxMeanEffectivePrDeviation: string | null
-  maxIndicatedPrDeviation: string | null
-  unitExhTempDeviation: string | null
-  vitIndexDeviation: string | null
-  fuelPumpMarkDeviation: string | null
-  minJcwTempInlet: string | null
-  maxJcwTempOutlet: string | null
-  minCylOilFeedRateSetting: string | null
-  maxCylOilFeedRateSetting: string | null
-  mainEngineMcr: string | null
-  mainEngineRpm: string | null
+  maxPmaxDeviation: number | null
+  maxPcomDeviation: number | null
+  maxMeanEffectivePrDeviation: number | null
+  maxIndicatedPrDeviation: number | null
+  unitExhTempDeviation: number | null
+  vitIndexDeviation: number | null
+  fuelPumpMarkDeviation: number | null
+  minJcwTempInlet: number | null
+  maxJcwTempOutlet: number | null
+  minCylOilFeedRateSetting: number | null
+  maxCylOilFeedRateSetting: number | null
+  mainEngineMcr: number | null
+  mainEngineRpm: number | null
   mainEngineMaker: string | null
   engineType: string | null
-  propellerPitch: string | null
+  propellerPitch: number | null
   measuredBy: string | null
   'chiefEngineerName/Sign': string | null
   remarks: string | null
-  'sfoc(Gm/Kwh)': string | null
+  'sfoc(Gm/Kwh)': number | null
   // Nested sections
   performance: PerformanceSection[]
   average: AverageSection[]

@@ -1,16 +1,16 @@
 import { MePerformanceDoc } from '@/lib/types'
-import { deviationColorStr, formatMonth } from '@/lib/utils'
+import { deviationColorStr, fmt, formatMonth } from '@/lib/utils'
 
 interface Props {
   doc: MePerformanceDoc
 }
 
-function DevCard({ label, value }: { label: string; value: string | null | undefined }) {
+function DevCard({ label, value }: { label: string; value: number | string | null | undefined }) {
   return (
     <div className="glass-card-recessed p-3">
       <div className="label-xs mb-1">{label}</div>
       <div className={`text-base font-medium mt-1 ${deviationColorStr(value)}`}>
-        {value ?? '—'}
+        {value !== null && value !== undefined ? fmt(value, 2) : '—'}
       </div>
     </div>
   )
@@ -52,8 +52,8 @@ export default function DeviationSummary({ doc }: Props) {
         <InfoCard label="Form Date" value={formatMonth(doc.reportDate)} />
         <InfoCard label="Form Name" value={doc.formName} />
         <InfoCard label="Engine Type" value={doc.engineType} />
-        <InfoCard label="Propeller Pitch" value={doc.propellerPitch} />
-        <InfoCard label="SFOC (Gm/kWh)" value={doc['sfoc(Gm/Kwh)']} />
+        <InfoCard label="Propeller Pitch" value={doc.propellerPitch !== null ? String(doc.propellerPitch) : null} />
+        <InfoCard label="SFOC (Gm/kWh)" value={doc['sfoc(Gm/Kwh)'] !== null ? String(doc['sfoc(Gm/Kwh)']) : null} />
       </div>
 
       {/* Remarks */}

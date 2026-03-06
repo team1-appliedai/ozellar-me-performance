@@ -176,9 +176,10 @@ export default function MEParameterDetail({ doc, allDocs, baseline, parameter }:
     })
   }, [cylinders, parameter])
 
-  const cylAvg = cylData.length && cylData.some(c => c.value !== null)
-    ? cylData.map(c => c.value).filter((v): v is number => v !== null).reduce((a, b) => a + b, 0) / cylData.filter(c => c.value !== null).length
-    : null
+  const cylValues = cylData.map(c => c.value).filter((v): v is number => v !== null)
+  const cylAvg = cylValues.length ? cylValues.reduce((a, b) => a + b, 0) / cylValues.length : null
+  const cylYMin = cylValues.length ? Math.floor(Math.min(...cylValues) * 0.7) : 0
+  const cylYMax = cylValues.length ? Math.ceil(Math.max(...cylValues) * 1.2) : undefined
 
   // Historical scatter points
   const historicalPoints = useMemo(() =>
@@ -248,7 +249,7 @@ export default function MEParameterDetail({ doc, allDocs, baseline, parameter }:
                   margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                   <XAxis dataKey="name" tick={{ fill: '#64748b', fontSize: 10 }} />
-                  <YAxis tick={{ fill: '#64748b', fontSize: 10 }} domain={['auto', 'auto']} width={55} />
+                  <YAxis tick={{ fill: '#64748b', fontSize: 10 }} domain={[cylYMin, cylYMax ?? 'auto']} width={55} />
                   <Tooltip formatter={(v: number) => [`${v.toFixed(2)} ${config.unit}`]} />
                   <Bar dataKey="value" name={config.title} radius={[3, 3, 0, 0]}>
                     {[...cylData, { name: 'Average', value: cylAvg, devVsAvg: 0 }].map((entry, i) => {

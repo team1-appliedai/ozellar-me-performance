@@ -17,6 +17,7 @@ import {
   getLoad, getSFOC, getIsoSFOC, getShaftPower, getFoConsumptionLh,
   getLCV,
 } from './helpers'
+import { getFuel, getFlowmeter } from '@/lib/utils'
 
 interface Props {
   doc: MePerformanceDoc
@@ -39,9 +40,23 @@ function KpiCard({
   )
 }
 
+function FuelCell({ label, value, unit }: { label: string; value: string | number | null | undefined; unit?: string }) {
+  return (
+    <div className="glass-card-recessed p-3 rounded-xl">
+      <div className="label-xs mb-1">{label}</div>
+      <div className="text-sm font-medium text-slate-700">
+        {value !== null && value !== undefined && value !== '' ? String(value) : '—'}
+        {unit && <span className="text-xs text-slate-400 ml-1">{unit}</span>}
+      </div>
+    </div>
+  )
+}
+
 export default function MESFOCAnalysis({ doc, allDocs, baseline }: Props) {
   const load = getLoad(doc)
   const sfoc = getSFOC(doc)
+  const fuel = getFuel(doc)
+  const flowmeter = getFlowmeter(doc)
   const sfocIso = getIsoSFOC(doc)
   const bv = useMemo(() => getBaselineValues(baseline, load), [baseline, load])
   const sfocDev = getDeviation(sfoc, bv.sfoc)
@@ -277,6 +292,25 @@ export default function MESFOCAnalysis({ doc, allDocs, baseline }: Props) {
               )}
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Fuel Oil Properties */}
+      <div className="glass-card p-5">
+        <div className="panel-title">Fuel Oil Properties</div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3">
+          <FuelCell label="FO Grade" value={fuel?.foGrade} />
+          <FuelCell label="Density @15°C" value={fuel?.['foDensity(at15(°C)Kg/M3)']} unit="kg/m³" />
+          <FuelCell label="Corrected Density" value={fuel?.['foCorrectedDensity(Kg/m3)']} unit="kg/m³" />
+          <FuelCell label="Viscosity @50°C" value={fuel?.['foViscosity(at50°C)']} unit="cSt" />
+          <FuelCell label="LCV" value={fuel?.['foLCV(MJ/Kg)'] ?? fuel?.['correctedLCV(MJ/kg)']} unit="MJ/kg" />
+          <FuelCell label="Sulphur" value={fuel?.['foSulphur(%)']} unit="%" />
+          <FuelCell label="FO Temp @ Engine" value={fuel?.['foTempAtEngine(°C)']} unit="°C" />
+          <FuelCell label="FO Pressure" value={fuel?.['foPressure(Bar)']} unit="Bar" />
+          <FuelCell label="FO Consumption" value={fuel?.['foConsumption(MT/Hr)']} unit="MT/hr" />
+          <FuelCell label="FM Start Counter" value={flowmeter?.meFoFlowmeterStartCounter} />
+          <FuelCell label="FM Stop Counter" value={flowmeter?.meFoFlowmeterStopCounter} />
+          <FuelCell label="FM Start Time" value={flowmeter?.meFoFlowmeterStartTime} />
         </div>
       </div>
 

@@ -6,10 +6,11 @@ import {
   ReferenceLine, ResponsiveContainer, Cell,
 } from 'recharts'
 import { MePerformanceDoc } from '@/lib/types'
-import { fmt } from '@/lib/utils'
+import { fmt, toNum, getUnit } from '@/lib/utils'
 import type { VesselBaselineData } from '@/lib/baseline-types'
-import { getBaselineValues, getDeviation, getDeviationStatus, statusTextClass, fmtDev } from '@/lib/baseline-utils'
+import { getBaselineValues, getDeviation, fmtDev } from '@/lib/baseline-utils'
 import { getLoad, getCylinders } from './helpers'
+import EcuOffsets from '@/components/EcuOffsets'
 
 interface Props {
   doc: MePerformanceDoc
@@ -17,6 +18,7 @@ interface Props {
 }
 
 type ParamKey = 'pmax' | 'pcomp' | 'mip' | 'exhTemp' | 'fuelIndex' | 'power' | 'deltaPmaxPcomp'
+  | 'jcwInlet' | 'jcwOutlet' | 'pcoOutlet'
 
 const PARAMS: { key: ParamKey; label: string; unit: string; baselineKey?: keyof ReturnType<typeof getBaselineValues> }[] = [
   { key: 'pmax',         label: 'Maximum Pressure',      unit: 'bar',  baselineKey: 'pmax' },
@@ -25,21 +27,59 @@ const PARAMS: { key: ParamKey; label: string; unit: string; baselineKey?: keyof 
   { key: 'exhTemp',      label: 'Exhaust Temp',           unit: '°C',  baselineKey: 'exhaustBeforeTC' },
   { key: 'power',        label: 'Indicated Power',        unit: 'kW' },
   { key: 'deltaPmaxPcomp', label: 'Delta Pmax-Pcomp',    unit: 'bar' },
+  { key: 'jcwInlet',    label: 'JCW Inlet Temp',          unit: '°C' },
+  { key: 'jcwOutlet',   label: 'JCW Outlet Temp',         unit: '°C' },
+  { key: 'pcoOutlet',   label: 'PCO Outlet Temp',         unit: '°C' },
 ]
 
-function getCylValue(cyl: ReturnType<typeof getCylinders>[0], key: ParamKey): number | null {
+function getCylValue(cyl: ReturnType<typeof getCylinders>[0], key: ParamKey, doc: MePerformanceDoc): number | null {
   if (key === 'deltaPmaxPcomp') {
     return (cyl.pmax !== null && cyl.pcomp !== null) ? cyl.pmax - cyl.pcomp : null
   }
+  if (key === 'jcwInlet')  return toNum(getUnit(doc, `unit${cyl.number}`)?.[`jcwTempInlet(°C)`])
+  if (key === 'jcwOutlet') return toNum(getUnit(doc, `unit${cyl.number}`)?.[`jcwTempOutlet(°C)`])
+  if (key === 'pcoOutlet') return toNum(getUnit(doc, `unit${cyl.number}`)?.[`pcoTempOutlet(°C)`])
   return (cyl as any)[key]
 }
 
-function barColor(deviation: number | null): string {
-  if (deviation === null) return '#94a3b8'
-  const abs = Math.abs(deviation)
-  if (abs <= 5) return '#22c55e'
-  if (abs <= 10) return '#f59e0b'
-  return '#ef4444'
+function barColor(key: ParamKey, value: number | null, avg: number | null): string {
+  if (value === null || avg === null) return '#94a3b8'
+  const abs = Math.abs(value - avg)
+  if (key === 'pmax' || key === 'pcomp' || key === 'deltaPmaxPcomp') {
+    return abs <= 3 ? '#22c55e' : abs <= 5 ? '#f59e0b' : '#ef4444'
+  }
+  if (key === 'mip') {
+    return abs <= 0.5 ? '#22c55e' : abs <= 1 ? '#f59e0b' : '#ef4444'
+  }
+  if (key === 'exhTemp') {
+    return abs <= 30 ? '#22c55e' : abs <= 50 ? '#f59e0b' : '#ef4444'
+  }
+  // power, jcwInlet, jcwOutlet, pcoOutlet — use % deviation ±5/10%
+  const pct = Math.abs((value - avg) / Math.abs(avg)) * 100
+  return pct <= 5 ? '#22c55e' : pct <= 10 ? '#f59e0b' : '#ef4444'
+}
+
+function absDevStatus(key: ParamKey, val: number | null, avg: number | null): 'good' | 'warning' | 'critical' {
+  if (val === null || avg === null) return 'good'
+  const abs = Math.abs(val - avg)
+  if (key === 'pmax' || key === 'pcomp' || key === 'deltaPmaxPcomp')
+    return abs <= 3 ? 'good' : abs <= 5 ? 'warning' : 'critical'
+  if (key === 'mip')
+    return abs <= 0.5 ? 'good' : abs <= 1 ? 'warning' : 'critical'
+  if (key === 'exhTemp')
+    return abs <= 30 ? 'good' : abs <= 50 ? 'warning' : 'critical'
+  const pct = Math.abs((val - avg) / Math.abs(avg)) * 100
+  return pct <= 5 ? 'good' : pct <= 10 ? 'warning' : 'critical'
+}
+
+function spreadColor(label: string, spread: number): string {
+  if (label.includes('PMAX') || label.includes('PCOMP'))
+    return spread <= 3 ? 'text-emerald-600' : spread <= 5 ? 'text-amber-600' : 'text-red-600'
+  if (label.includes('MIP'))
+    return spread <= 0.5 ? 'text-emerald-600' : spread <= 1 ? 'text-amber-600' : 'text-red-600'
+  if (label.includes('EXHAUST'))
+    return spread <= 30 ? 'text-emerald-600' : spread <= 50 ? 'text-amber-600' : 'text-red-600'
+  return spread <= 5 ? 'text-emerald-600' : spread <= 10 ? 'text-amber-600' : 'text-red-600'
 }
 
 export default function MECylinderBalance({ doc, baseline }: Props) {
@@ -52,7 +92,7 @@ export default function MECylinderBalance({ doc, baseline }: Props) {
   const baselineVal = param.baselineKey ? (bv[param.baselineKey] as number | null) : null
 
   const data = cylinders.map(cyl => {
-    const value = getCylValue(cyl, param.key)
+    const value = getCylValue(cyl, param.key, doc)
     return { name: `Cyl ${cyl.number}`, value }
   })
 
@@ -60,6 +100,8 @@ export default function MECylinderBalance({ doc, baseline }: Props) {
   const avg = values.length ? values.reduce((a, b) => a + b, 0) / values.length : null
   const min = values.length ? Math.min(...values) : null
   const max = values.length ? Math.max(...values) : null
+  const yMin = min !== null ? Math.floor(min * 0.7) : 0
+  const yMax = max !== null ? Math.ceil(max * 1.2) : undefined
   const spread = min !== null && max !== null ? max - min : null
   const spreadPct = avg && spread !== null ? ((spread / avg) * 100).toFixed(2) : null
 
@@ -95,7 +137,7 @@ export default function MECylinderBalance({ doc, baseline }: Props) {
           {spreads.map(s => (
             <div key={s!.label} className="glass-card-recessed rounded-xl p-3 flex-1 min-w-[120px]">
               <div className="label-xs mb-0.5">{s!.label}</div>
-              <div className={`text-lg font-medium ${parseFloat(s!.pct ?? '0') > 12 ? 'text-red-600' : parseFloat(s!.pct ?? '0') > 7 ? 'text-amber-600' : 'text-emerald-600'}`}>
+              <div className={`text-lg font-medium ${spreadColor(s!.label, s!.spread)}`}>
                 {fmt(s!.spread, 2)} {s!.unit}
               </div>
               {s!.pct && <div className="text-[10px] text-slate-400">({s!.pct}% of avg)</div>}
@@ -131,19 +173,16 @@ export default function MECylinderBalance({ doc, baseline }: Props) {
           <BarChart data={data} margin={{ top: 10, right: 20, left: 0, bottom: 5 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
             <XAxis dataKey="name" tick={{ fill: '#64748b', fontSize: 11 }} />
-            <YAxis tick={{ fill: '#64748b', fontSize: 11 }} domain={['auto', 'auto']} width={55} unit={` ${param.unit}`} />
+            <YAxis tick={{ fill: '#64748b', fontSize: 11 }} domain={[yMin, yMax ?? 'auto']} width={55} unit={` ${param.unit}`} />
             <Tooltip formatter={(v: number) => [`${v.toFixed(2)} ${param.unit}`, param.label]} />
             {avg !== null && (
               <ReferenceLine y={avg} stroke="#22c55e" strokeDasharray="4 2"
                 label={{ value: `Avg ${fmt(avg, 2)}`, fill: '#22c55e', fontSize: 10, position: 'right' }} />
             )}
             <Bar dataKey="value" name={param.label} radius={[3, 3, 0, 0]}>
-              {data.map((entry, i) => {
-                const dev = avg !== null && entry.value !== null
-                  ? ((entry.value - avg) / Math.abs(avg)) * 100
-                  : null
-                return <Cell key={i} fill={barColor(dev)} />
-              })}
+              {data.map((entry, i) => (
+                <Cell key={i} fill={barColor(param.key, entry.value, avg)} />
+              ))}
             </Bar>
           </BarChart>
         </ResponsiveContainer>
@@ -165,19 +204,21 @@ export default function MECylinderBalance({ doc, baseline }: Props) {
             </thead>
             <tbody>
               {cylinders.map(cyl => {
-                const val = getCylValue(cyl, param.key)
+                const val = getCylValue(cyl, param.key, doc)
                 const vsAvg = avg !== null && val !== null ? ((val - avg) / Math.abs(avg)) * 100 : null
                 const vsBase = baselineVal !== null && val !== null ? getDeviation(val, baselineVal) : null
-                const status = getDeviationStatus(vsAvg)
+                const status = absDevStatus(param.key, val, avg)
+                const statusTextClass = (s: string) =>
+                  s === 'good' ? 'text-emerald-600' : s === 'warning' ? 'text-amber-600' : 'text-red-600'
                 return (
                   <tr key={cyl.number} className="tr border-b border-slate-100">
                     <td className="td">Cylinder {cyl.number}</td>
                     <td className="td text-right font-medium">{val !== null ? fmt(val, 2) : '—'}</td>
-                    <td className={`td text-right font-medium ${vsAvg !== null ? statusTextClass(getDeviationStatus(vsAvg)) : 'text-slate-400'}`}>
+                    <td className={`td text-right font-medium ${val !== null ? statusTextClass(status) : 'text-slate-400'}`}>
                       {vsAvg !== null ? fmtDev(vsAvg) : '—'}
                     </td>
                     {baselineVal !== null && (
-                      <td className={`td text-right font-medium ${vsBase !== null ? statusTextClass(getDeviationStatus(vsBase)) : 'text-slate-400'}`}>
+                      <td className={`td text-right font-medium ${vsBase !== null ? statusTextClass(status) : 'text-slate-400'}`}>
                         {vsBase !== null ? fmtDev(vsBase) : '—'}
                       </td>
                     )}
@@ -196,6 +237,9 @@ export default function MECylinderBalance({ doc, baseline }: Props) {
           </table>
         </div>
       </div>
+
+      {/* ECU Offsets */}
+      <EcuOffsets doc={doc} />
 
       {/* Cylinder Balance Notes */}
       <div className="glass-card p-5">
@@ -219,7 +263,19 @@ export default function MECylinderBalance({ doc, baseline }: Props) {
           </li>
           <li className="flex items-start gap-2">
             <span className="text-blue-500 mt-0.5">•</span>
-            <span><strong className="text-slate-700">Status Legend:</strong> Green (±5% of avg) | Amber (5–10%) | Red (&gt;10%)</span>
+            <span><strong className="text-slate-700">Pmax / Pcomp:</strong> Green &lt;3 bar | Amber 3–5 bar | Red &gt;5 bar from average</span>
+          </li>
+          <li className="flex items-start gap-2">
+            <span className="text-blue-500 mt-0.5">•</span>
+            <span><strong className="text-slate-700">Mean Indicated Pressure:</strong> Green &lt;0.5 bar | Amber 0.5–1 bar | Red &gt;1 bar from average</span>
+          </li>
+          <li className="flex items-start gap-2">
+            <span className="text-blue-500 mt-0.5">•</span>
+            <span><strong className="text-slate-700">Exhaust Temp:</strong> Green &lt;30°C | Amber 30–50°C | Red &gt;50°C from average</span>
+          </li>
+          <li className="flex items-start gap-2">
+            <span className="text-blue-500 mt-0.5">•</span>
+            <span><strong className="text-slate-700">Other parameters:</strong> Green ±5% of avg | Amber 5–10% | Red &gt;10%</span>
           </li>
         </ul>
       </div>
